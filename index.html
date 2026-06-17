@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #d29922;
+      --blue: #58a6ff;
+      --swing: #58a6ff;
+      --scalper: #bc8cff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      padding: 12px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    header h1 { font-size: 18px; font-weight: 600; }
+    .refresh-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--blue);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .refresh-btn:active { opacity: 0.7; }
+    .last-update { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+    .bot-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .bot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bot-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    .dot.offline { background: var(--red); animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .swing .bot-name { color: var(--swing); }
+    .scalper .bot-name { color: var(--scalper); }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+    .stat { background: var(--card); padding: 12px 14px; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 18px; font-weight: 600; }
+    .stat-value.green { color: var(--green); }
+    .stat-value.red { color: var(--red); }
+    .stat-value.blue { color: var(--blue); }
+    .stat-value.purple { color: var(--scalper); }
+    .section-title { font-size: 12px; color: var(--muted); padding: 10px 14px 6px; text-transform: uppercase; letter-spacing: 0.5px; border-top: 1px solid var(--border); }
+    .position-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-top: 1px solid var(--border); }
+    .pos-symbol { font-weight: 600; font-size: 13px; }
+    .pos-dir { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+    .pos-dir.buy { background: rgba(63,185,80,0.15); color: var(--green); }
+    .pos-dir.sell { background: rgba(248,81,73,0.15); color: var(--red); }
+    .pos-pnl { font-size: 13px; font-weight: 600; }
+    .pos-pnl.pos { color: var(--green); }
+    .pos-pnl.neg { color: var(--red); }
+    .empty-msg { padding: 12px 14px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
+    .winrate-bar-wrap { padding: 10px 14px 14px; border-top: 1px solid var(--border); }
+    .winrate-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .winrate-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .winrate-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+    .swing .winrate-fill { background: var(--swing); }
+    .scalper .winrate-fill { background: var(--scalper); }
+    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .chart-title { font-weight: 600; font-size: 14px; }
+    .chart-toggle { display: flex; gap: 4px; }
+    .toggle-btn { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .toggle-btn.active { background: var(--border); color: var(--text); }
+    .chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; padding-top: 10px; }
+    .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .bar-pair { display: flex; gap: 2px; align-items: flex-end; width: 100%; }
+    .bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; transition: height 0.4s ease; }
+    .bar-label { font-size: 9px; color: var(--muted); margin-top: 4px; text-align: center; }
+    .chart-legend { display: flex; gap: 12px; margin-top: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+    .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+    .account-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .account-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+    .balance-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .balance-row:last-child { border-bottom: none; }
+    .balance-label { color: var(--muted); font-size: 13px; }
+    .balance-value { font-weight: 600; font-size: 13px; }
+    .loading { text-align: center; padding: 20px; color: var(--muted); }
+    .error-msg { color: var(--red); font-size: 12px; padding: 8px 14px; }
+    footer { text-align: center; color: var(--muted); font-size: 11px; padding: 16px 0 8px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📈 Trading Dashboard</h1>
+  <button class="refresh-btn" onclick="loadAll()">⎋ Actualizar</button>
+</header>
+<div class="last-update" id="lastUpdate">Cargando...</div>
+<div class="account-card" id="accountCard">
+  <div class="account-title">Cuenta Demo — Capital.com</div>
+  <div class="loading">Cargando cuenta...</div>
+</div>
+<div class="bot-section swing" id="swingSection">
+  <div class="bot-header">
+    <div class="bot-name"><span class="dot offline" id="swingDot"></span>Bot Swing</div>
+    <span style="font-size:12px;color:var(--muted)" id="swingLastScan">—</span>
+  </div>
+  <div class="loading" id="swingLoading">Cargando...</div>
+  <div id="swingContent" style="display:none">
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label">Operaciones</div><div class="stat-value blue" id="swingTotal">—</div></div>
+      <div class="stat"><div class="stat-label">Tasa de Éxito</div><div class="stat-value green" id="swingRate">—</div></div>
+      <div class="stat"><div class="stat-label">Ganado</div><div class="stat-value green" id="swingWon">—</div></div>
+      <div class="stat"><div class="stat-label">Perdido</div><div class="stat-value red" id="swingLost">—</div></div>
+    </div>
+    <div class="winrate-bar-wrap">
+      <div class="winrate-label"><span id="swingWins">0 aciertos</span><span id="swingLosses">0 errores</span></div>
+      <div class="winrate-bar"><div class="winrate-fill" id="swingBar" style="width:0%"></div></div>
+    </div>
+    <div class="section-title">Posiciones Abiertas</div>
+    <div id="swingPositions"></div>
+  </div>
+</div>
+<div class="bot-section scalper" id="scalperSection">
+  <div class="bot-header">
+    <div class="bot-name"><span class="dot offline" id="scalperDot"></span>Bot Scalper</div>
+    <span style="font-size:12px;color:var(--muted)" id="scalperLastScan">—</span>
+  </div>
+  <div class="loading" id="scalperLoading">Cargando...</div>
+  <div id="scalperContent" style="display:none">
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label">Operaciones</div><div class="stat-value purple" id="scalperTotal">—</div></div>
+      <div class="stat"><div class="stat-label">Tasa de Éxito</div><div class="stat-value green" id="scalperRate">—</div></div>
+      <div class="stat"><div class="stat-label">Ganado</div><div class="stat-value green" id="scalperWon">—</div></div>
+      <div class="stat"><div class="stat-label">Perdido</div><div class="stat-value red" id="scalperLost">—</div></div>
+    </div>
+    <div class="winrate-bar-wrap">
+      <div class="winrate-label"><span id="scalperWins">0 aciertos</span><span id="scalperLosses">0 errores</span></div>
+      <div class="winrate-bar"><div class="winrate-fill" id="scalperBar" style="width:0%"></div></div>
+    </div>
+    <div class="section-title">Posiciones Abiertas</div>
+    <div id="scalperPositions"></div>
+  </div>
+</div>
+<div class="chart-card">
+  <div class="chart-header">
+    <div class="chart-title">P&amp;L Histórico</div>
+    <div class="chart-toggle">
+      <button class="toggle-btn active" id="btnWeekly" onclick="setChartMode('weekly')">Semanal</button>
+      <button class="toggle-btn" id="btnMonthly" onclick="setChartMode('monthly')">Mensual</button>
+    </div>
+  </div>
+  <div class="chart-bars" id="chartBars"><div class="loading">Cargando historial...</div></div>
+  <div class="chart-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--swing)"></div>Bot Swing</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--scalper)"></div>Bot Scalper</div>
+  </div>
+</div>
+<footer>Demo account · Capital.com · Auto-refresh cada 5 min</footer>
+<script>
+const SWING_URL='https://capital-bot-production-1cc5.up.railway.app';
+const SCALPER_URL='https://capital-bot-scalper-production.up.railway.app';
+let swingData=null,scalperData=null,chartMode='weekly';
+function fmtMoney(v){if(v==null||isNaN(v))return'—';const n=parseFloat(v);return(n>=0?'+$':'-$')+Math.abs(n).toFixed(2);}
+function timeSince(iso){if(!iso)return'—';const d=Math.floor((Date.now()-new Date(iso))/1000);if(d<60)return'hace '+d+'s';if(d<3600)return'hace '+Math.floor(d/60)+'min';return'hace '+Math.floor(d/3600)+'h';}
+function parseActivities(acts){let w=0,l=0,wm=0,lm=0;const bp={};(acts||[]).forEach(a=>{const p=parseFloat(a?.details?.profit??a?.profit??a?.pnl??0);const dt=a?.date||a?.createdDate||'';if(p>0){w++;wm+=p;}else if(p<0){l++;lm+=p;}if(dt){const d=new Date(dt);const jan1=new Date(d.getFullYear(),0,1);const wk=Math.ceil(((d-jan1)/86400000+jan1.getDay()+1)/7);const wkey=d.getFullYear()+'-W'+String(wk).padStart(2,'0');const mkey=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!bp.weekly)bp.weekly={};if(!bp.monthly)bp.monthly={};bp.weekly[wkey]=(bp.weekly[wkey]||0)+p;bp.monthly[mkey]=(bp.monthly[mkey]||0)+p;}});return{wins:w,losses:l,wonMoney:wm,lostMoney:lm,byPeriod:bp};}
+function renderBot(px,data){
+  document.getElementById(px+'Dot').classList.remove('offline');
+  document.getElementById(px+'Loading').style.display='none';
+  document.getElementById(px+'Content').style.display='block';
+  document.getElementById(px+'LastScan').textContent=timeSince(data.last_scan);
+  const a=parseActivities(data.activities||[]);
+  const t=a.wins+a.losses,r=t>0?Math.round(a.wins/t*100):0;
+  document.getElementById(px+'Total').textContent=t||'0';
+  document.getElementById(px+'Rate').textContent=r+'%';
+  document.getElementById(px+'Won').textContent=fmtMoney(a.wonMoney);
+  document.getElementById(px+'Lost').textContent=fmtMoney(a.lostMoney);
+  document.getElementById(px+'Wins').textContent=a.wins+' aciertos';
+  document.getElementById(px+'Losses').textContent=a.losses+' errores';
+  document.getElementById(px+'Bar').style.width=r+'%';
+  const posEl=document.getElementById(px+'Positions');
+  const own=data.own_positions||{},all=data.positions||[];
+  const ids=Object.values(own);
+  const my=all.filter(p=>{const d=p?.position?.dealId||p?.dealId;return ids.includes(d)||ids.some(i=>i.includes(d||'')); });
+  if(my.length>0)posEl.innerHTML=my.map(p=>{const m=p.market||{},pos=p.position||{},dir=pos.direction||'',pnl=pos.upl??pos.pnl??null,sym=m.instrumentName||m.epic||'—';return'<div class="position-row"><span class="pos-symbol">'+sym+'</span><span class="pos-dir '+(dir==='BUY'?'buy':'sell')+'">'+( dir==='BUY'?'▲ LONG':'▼ SHORT')+'</span><span class="pos-pnl '+(pnl>=0?'pos':'neg')+'">'+fmtMoney(pnl)+'</span></div>';}).join('');
+  else if(Object.keys(own).length>0)posEl.innerHTML=Object.entries(own).map(([s,d])=>'<div class="position-row"><span class="pos-symbol">'+s+'</span><span class="pos-dir buy">ABIERTA</span><span class="pos-pnl" style="color:var(--muted);font-size:11px">'+d.slice(0,12)+'...</span></div>').join('');
+  else posEl.innerHTML='<div class="empty-msg">Sin posiciones abiertas</div>';
+  return a.byPeriod;
+}
+function renderAccount(data){const card=document.getElementById('accountCard'),accs=data?.accounts||[];if(!accs.length){card.innerHTML='<div class="account-title">Cuenta Demo</div><div class="error-msg">Sin datos de cuenta</div>';return;}const acc=accs[0],bal=acc?.balance?.balance??acc?.balance??'—',eq=acc?.balance?.equity??acc?.equity??'—',pnl=acc?.balance?.pnl??acc?.pnl??'—',cur=acc?.currency||'USD';card.innerHTML='<div class="account-title">Cuenta Demo — Capital.com ('+cur+')</div><div class="balance-row"><span class="balance-label">Balance</span><span class="balance-value">$'+parseFloat(bal).toFixed(2)+'</span></div><div class="balance-row"><span class="balance-label">Equity</span><span class="balance-value">$'+parseFloat(eq).toFixed(2)+'</span></div><div class="balance-row"><span class="balance-label">P&amp;L del día</span><span class="balance-value" style="color:'+(parseFloat(pnl)>=0?'var(--green)':'var(--red)')+'">'+fmtMoney(pnl)+'</span></div>';}
+function setChartMode(m){chartMode=m;document.getElementById('btnWeekly').classList.toggle('active',m==='weekly');document.getElementById('btnMonthly').classList.toggle('active',m==='monthly');renderChart();}
+function renderChart(){const el=document.getElementById('chartBars');if(!swingData&&!scalperData){el.innerHTML='<div class="loading">Sin datos</div>';return;}const sm=swingData?parseActivities(swingData.activities||[]).byPeriod:{},cm2=scalperData?parseActivities(scalperData.activities||[]).byPeriod:{};const swm=sm[chartMode]||{},scm=cm2[chartMode]||{};const keys=[...new Set([...Object.keys(swm),...Object.keys(scm)])].sort().slice(-8);if(!keys.length){el.innerHTML='<div class="loading" style="color:var(--muted)">Sin historial aún</div>';return;}const mx=Math.max(...keys.flatMap(k=>[Math.abs(swm[k]||0),Math.abs(scm[k]||0)]),0.01);el.innerHTML=keys.map(k=>{const sv=swm[k]||0,cv=scm[k]||0,sh=Math.max(Math.abs(sv)/mx*70,2),ch=Math.max(Math.abs(cv)/mx*70,2),lbl=chartMode==='weekly'?(k.split('-W')[1]?'W'+k.split('-W')[1]:k.slice(-3)):k.slice(5);return'<div class="bar-group"><div class="bar-pair"><div class="bar" style="flex:1;height:'+sh+'px;background:'+(sv>=0?'var(--swing)':'var(--red)')+';border-radius:2px 2px 0 0;min-height:2px"></div><div class="bar" style="flex:1;height:'+ch+'px;background:'+(cv>=0?'var(--scalper)':'var(--red)')+';border-radius:2px 2px 0 0;min-height:2px"></div></div><div class="bar-label">'+lbl+'</div></div>';}).join('');}
+async function fetchBot(url){const r=await fetch(url+'/stats',{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function loadAll(){document.getElementById('lastUpdate').textContent='Actualizando...';
+  try{swingData=await fetchBot(SWING_URL);renderBot('swing',swingData);if(swingData.accounts)renderAccount(swingData);}catch(e){document.getElementById('swingDot').classList.add('offline');document.getElementById('swingLoading').textContent='Error: '+e.message;document.getElementById('swingLoading').style.color='var(--red)';}
+  try{scalperData=await fetchBot(SCALPER_URL);renderBot('scalper',scalperData);if(!swingData?.accounts&&scalperData.accounts)renderAccount(scalperData);}catch(e){document.getElementById('scalperDot').classList.add('offline');document.getElementById('scalperLoading').textContent='Error: '+e.message;document.getElementById('scalperLoading').style.color='var(--red)';}
+  renderChart();document.getElementById('lastUpdate').textContent='Última actualización: '+ new Date().toLocaleTimeString('es-AR');}
+loadAll();setInterval(loadAll,5*60*1000);
+</script>
+</body>
+</html>
